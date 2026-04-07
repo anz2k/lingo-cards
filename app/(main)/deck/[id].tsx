@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, Alert, Share } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useLingoStore, Card } from '../../../store/useLingoStore';
-import { Trash2, Plus } from 'lucide-react-native';
+import { Trash2, Plus, Share as ShareIcon } from 'lucide-react-native';
 
 export default function DeckDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +60,18 @@ export default function DeckDetails() {
     );
   };
 
+  const handleExportDeck = async () => {
+    try {
+      const exportData = JSON.stringify(deck, null, 2);
+      await Share.share({
+        message: exportData,
+        title: `LingoCards: ${deck.title}`
+      });
+    } catch (error) {
+      Alert.alert('Viga', 'Paki eksportimine ebaõnnestus.');
+    }
+  };
+
   const renderCard = ({ item }: { item: Card }) => (
     <View style={styles.cardItem}>
       {item.emoji ? (
@@ -84,9 +96,14 @@ export default function DeckDetails() {
         options={{ 
           title: deck.title,
           headerRight: () => (
-            <TouchableOpacity onPress={handleDeleteDeck}>
-              <Trash2 size={24} color="#F56565" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <TouchableOpacity onPress={handleExportDeck}>
+                <ShareIcon size={24} color="#4A5568" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleDeleteDeck}>
+                <Trash2 size={24} color="#F56565" />
+              </TouchableOpacity>
+            </View>
           ),
         }} 
       />
@@ -97,6 +114,7 @@ export default function DeckDetails() {
           <TextInput
             style={[styles.input, { flex: 0.3, textAlign: 'center' }]}
             placeholder="🐶"
+            placeholderTextColor="#A0AEC0"
             value={emoji}
             onChangeText={setEmoji}
             maxLength={2} // Roughly 1 emoji
@@ -104,12 +122,14 @@ export default function DeckDetails() {
           <TextInput
             style={styles.input}
             placeholder="Sõna emakeeles"
+            placeholderTextColor="#A0AEC0"
             value={nativeWord}
             onChangeText={setNativeWord}
           />
           <TextInput
             style={styles.input}
             placeholder={`Tõlge (${deck.language})`}
+            placeholderTextColor="#A0AEC0"
             value={translation}
             onChangeText={setTranslation}
           />

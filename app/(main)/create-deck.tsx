@@ -34,6 +34,7 @@ export default function CreateDeck() {
         <TextInput
           style={styles.input}
           placeholder="Näiteks: Minu esimene pakk"
+          placeholderTextColor="#A0AEC0"
           value={title}
           onChangeText={setTitle}
         />
@@ -42,6 +43,7 @@ export default function CreateDeck() {
         <TextInput
           style={styles.input}
           placeholder="Näiteks: Hispaania"
+          placeholderTextColor="#A0AEC0"
           value={language}
           onChangeText={setLanguage}
         />

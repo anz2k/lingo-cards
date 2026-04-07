@@ -338,6 +338,7 @@ export default function LearnDeck() {
             <TextInput
               style={[styles.gameInput, feedback === 'correct' && styles.inputCorrect, feedback === 'incorrect' && styles.inputWrong]}
               placeholder="Trüki siia..."
+              placeholderTextColor="#A0AEC0"
               value={textInput}
               onChangeText={setTextInput}
               editable={feedback === 'none'}
