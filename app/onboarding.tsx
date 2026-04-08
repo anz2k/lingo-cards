@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../store/useLingoStore';
+import { LanguagePicker } from '../components/LanguagePicker';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -46,21 +47,17 @@ export default function Onboarding() {
           />
 
           <Text style={styles.label}>Mis on sinu emakeel?</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Näiteks: Eesti"
+          <LanguagePicker 
             value={nativeLanguage}
-            onChangeText={setNativeLanguage}
-            autoCorrect={false}
+            onSelect={setNativeLanguage}
+            placeholder="Vali emakeel"
           />
 
           <Text style={styles.label}>Mis keelt sa soovid õppida?</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Näiteks: Inglise"
+          <LanguagePicker 
             value={learningLanguage}
-            onChangeText={setLearningLanguage}
-            autoCorrect={false}
+            onSelect={setLearningLanguage}
+            placeholder="Vali õpitav keel"
           />
 
           <TouchableOpacity style={styles.button} onPress={handleFinish}>

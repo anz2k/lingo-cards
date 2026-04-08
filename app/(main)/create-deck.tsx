@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../../store/useLingoStore';
+import { LanguagePicker } from '../../components/LanguagePicker';
 
 export default function CreateDeck() {
   const router = useRouter();
@@ -40,12 +41,10 @@ export default function CreateDeck() {
         />
 
         <Text style={styles.label}>Õpitav keel:</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Näiteks: Hispaania"
-          placeholderTextColor="#A0AEC0"
+        <LanguagePicker 
           value={language}
-          onChangeText={setLanguage}
+          onSelect={setLanguage}
+          placeholder="Vali keel nimekirjast"
         />
 
         <TouchableOpacity style={styles.button} onPress={handleCreate}>

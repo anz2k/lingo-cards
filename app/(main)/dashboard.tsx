@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore, Deck, getDueCards } from '../../store/useLingoStore';
-import { Plus, Download, Play, MoreVertical, BrainCircuit } from 'lucide-react-native';
+import { Plus, Download, Play, Compass, BrainCircuit } from 'lucide-react-native';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -14,6 +14,10 @@ export default function Dashboard() {
 
   const handleImportDeck = () => {
      router.push('/(main)/import');
+  };
+
+  const handleDiscoverDecks = () => {
+     router.push('/(main)/discover');
   };
 
   const renderDeck = ({ item }: { item: Deck }) => {
@@ -107,6 +111,9 @@ export default function Dashboard() {
       />
 
       <View style={styles.fabContainer}>
+         <TouchableOpacity style={[styles.fab, styles.fabExplore]} onPress={handleDiscoverDecks}>
+          <Compass color="#FFF" size={24} />
+        </TouchableOpacity>
          <TouchableOpacity style={[styles.fab, styles.fabSecondary]} onPress={handleImportDeck}>
           <Download color="#FFF" size={24} />
         </TouchableOpacity>
@@ -296,5 +303,9 @@ const styles = StyleSheet.create({
   fabSecondary: {
     backgroundColor: '#9F7AEA', // Purple for import
     shadowColor: '#9F7AEA',
+  },
+  fabExplore: {
+    backgroundColor: '#ED8936', // Orange for discovery
+    shadowColor: '#ED8936',
   }
 });
