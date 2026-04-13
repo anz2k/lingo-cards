@@ -1,0 +1,10 @@
+patch-package 8.0.1
+• Creating temporary folder
+• Installing @react-native-voice/voice@3.2.4 with npm
+• Diffing your files with clean files
+✔ Created file patches/@react-native-voice+voice+3.2.4.patch
+
+💡 @react-native-voice/voice is on GitHub! To draft an issue based on your patch run
+
+    npx patch-package @react-native-voice/voice --create-issue
+
