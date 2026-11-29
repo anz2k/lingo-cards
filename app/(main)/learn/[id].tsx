@@ -3,7 +3,10 @@ import { View, Text, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Ke
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
-import Voice, { SpeechErrorEvent, SpeechResultsEvent } from '@react-native-voice/voice';
+import {
+  ExpoSpeechRecognitionModule,
+  useSpeechRecognitionEvent,
+} from 'expo-speech-recognition';
 import { X } from 'lucide-react-native';
 import { useLingoStore, getDueCards } from '../../../store/useLingoStore';
 import { resolveLanguageLocale } from '../../../constants/languages';
@@ -240,40 +243,45 @@ export default function LearnDeck() {
     return () => clearTimeout(timer);
   }, [cardQueue, finishStudySession, leftColumn.length, matchedIds.length, matchingGroupIndex, mode]);
 
+  useSpeechRecognitionEvent('result', (event) => {
+    if (!isPlaying || mode !== 'speech' || feedback !== 'none') return;
+
+    const transcript = event.results[0]?.transcript ?? '';
+    setSpokenText(transcript);
+
+    if (!event.isFinal || !transcript || !currentCard) return;
+
+    setIsRecording(false);
+    const targetWord =
+      direction === 'native_to_target' ? currentCard.wordTranslation : currentCard.wordNative;
+    const cleanTarget = normalizeForComparison(targetWord);
+    const cleanRecognized = normalizeForComparison(transcript);
+
+    const isMatch =
+      cleanTarget.length > 0 &&
+      cleanRecognized.length > 0 &&
+      (cleanRecognized.includes(cleanTarget) || cleanTarget.includes(cleanRecognized));
+
+    handleProcessAnswer(isMatch);
+  });
+
+  useSpeechRecognitionEvent('end', () => {
+    setIsRecording(false);
+  });
+
+  useSpeechRecognitionEvent('error', () => {
+    setIsRecording(false);
+  });
+
   useEffect(() => {
-    if (!isPlaying || mode !== 'speech') return;
-
-    Voice.onSpeechResults = (e: SpeechResultsEvent) => {
-      const text = e.value?.[0] ?? '';
-      setSpokenText(text);
-      setIsRecording(false);
-      Voice.stop().catch(() => undefined);
-
-      if (!text || !currentCard) return;
-
-      const targetWord =
-        direction === 'native_to_target' ? currentCard.wordTranslation : currentCard.wordNative;
-      const cleanTarget = normalizeForComparison(targetWord);
-      const cleanRecognized = normalizeForComparison(text);
-
-      const isMatch =
-        cleanTarget.length > 0 &&
-        cleanRecognized.length > 0 &&
-        (cleanRecognized.includes(cleanTarget) || cleanTarget.includes(cleanRecognized));
-
-      handleProcessAnswer(isMatch);
-    };
-
-    Voice.onSpeechError = (_e: SpeechErrorEvent) => {
-      setIsRecording(false);
-    };
-
     return () => {
-      Voice.destroy()
-        .then(() => Voice.removeAllListeners())
-        .catch(() => undefined);
+      try {
+        ExpoSpeechRecognitionModule.abort();
+      } catch {
+        // Ignore cleanup errors if recognition is not active
+      }
     };
-  }, [currentCard, direction, handleProcessAnswer, isPlaying, mode]);
+  }, []);
 
   if (!deck) {
     return (
@@ -363,18 +371,32 @@ export default function LearnDeck() {
   const handleToggleRecording = async () => {
     if (isRecording) {
       setIsRecording(false);
-      await Voice.stop().catch(() => undefined);
+      ExpoSpeechRecognitionModule.stop();
       return;
     }
 
     setSpokenText('');
     setFeedback('none');
     try {
+      const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Luba puudub',
+          'Mikrofoni ja kõnetuvastuse luba on rääkimisrežiimi kasutamiseks vajalik.'
+        );
+        return;
+      }
+
       const recogCode = resolveLanguageLocale(answerLang) ?? 'en-US';
       setIsRecording(true);
-      await Voice.start(recogCode);
+      ExpoSpeechRecognitionModule.start({
+        lang: recogCode,
+        interimResults: true,
+        maxAlternatives: 1,
+        continuous: false,
+      });
     } catch {
-      Alert.alert('Viga tuvastusel', 'Sinu seadme mikrofon pole lubatud või seadistatud.');
+      Alert.alert('Viga tuvastusel', 'Kõnetuvastust ei õnnestunud selles seadmes käivitada.');
       setIsRecording(false);
     }
   };

@@ -30,14 +30,6 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "enableJetifier": true
-          }
-        }
-      ],
       "expo-router",
       [
         "expo-splash-screen",
@@ -52,10 +44,13 @@
         }
       ],
       [
-        "@react-native-voice/voice",
+        "expo-speech-recognition",
         {
           "microphonePermission": "Allow LingoCards to access your microphone for speech recognition.",
-          "speechRecognitionPermission": "Allow LingoCards to securely recognize your speech."
+          "speechRecognitionPermission": "Allow LingoCards to securely recognize your speech.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
         }
       ]
     ],
