@@ -1,19 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, Platform } from 'react-native';
 import { ChevronDown, Check } from 'lucide-react-native';
+import { LANGUAGES } from '../constants/languages';
 
-export const LANGUAGES = [
-  { label: 'Eesti', value: 'eesti' },
-  { label: 'Inglise', value: 'inglise' },
-  { label: 'Hispaania', value: 'hispaania' },
-  { label: 'Saksa', value: 'saksa' },
-  { label: 'Prantsuse', value: 'prantsuse' },
-  { label: 'Vene', value: 'vene' },
-  { label: 'Soome', value: 'soome' },
-  { label: 'Rootsi', value: 'rootsi' },
-  { label: 'Itaalia', value: 'itaalia' },
-  { label: 'Jaapani', value: 'jaapani' },
-];
+export { LANGUAGES };
 
 interface LanguagePickerProps {
   value: string;

@@ -1,14 +1,21 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { generateId, shuffleArray } from '../utils/id';
 
 export type Card = {
   id: string;
   wordNative: string;
   wordTranslation: string;
   progress: number; // SRS interval level
+  learnedOnce?: boolean; // Prevents double-counting totalWordsLearned
   emoji?: string;
   lastReviewedAt?: number;
+};
+
+export type ReviewCard = Card & {
+  deckId: string;
+  language: string;
 };
 
 export type Deck = {
@@ -36,54 +43,59 @@ export type Statistics = {
   badges: string[];
 };
 
+export type NewCardInput = Omit<Card, 'id' | 'progress' | 'learnedOnce'>;
+
 interface LingoState {
   profile: Profile | null;
   decks: Deck[];
   statistics: Statistics;
-  
+
   // Actions
   setProfile: (profile: Profile) => void;
   updateProfile: (updates: Partial<Profile>) => void;
-  
-  addDeck: (deck: Omit<Deck, 'id'>) => void;
+
+  addDeck: (deck: { title: string; language: string; cards: NewCardInput[] }) => string;
   updateDeck: (id: string, updates: Partial<Omit<Deck, 'id'>>) => void;
   deleteDeck: (id: string) => void;
-  
-  addCard: (deckId: string, card: Omit<Card, 'id' | 'progress'>) => void;
+
+  addCard: (deckId: string, card: NewCardInput) => void;
   updateCard: (deckId: string, cardId: string, updates: Partial<Card>) => void;
   deleteCard: (deckId: string, cardId: string) => void;
-  
+
   updateStatistics: (stats: Partial<Statistics>) => void;
   recordAnswer: (deckId: string, cardId: string, isCorrect: boolean) => void;
+  completeStudySession: (deckId?: string) => { unlockedBadges: string[] };
 }
 
-export const getDueCards = (decks: Deck[]) => {
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const LEARNED_PROGRESS_THRESHOLD = 3;
+
+export const getDueCards = (decks: Deck[], limit = 20): ReviewCard[] => {
   const now = Date.now();
-  const ONE_DAY = 24 * 60 * 60 * 1000;
-  let dueCards: (Card & { deckId: string; language: string })[] = [];
+  const dueCards: ReviewCard[] = [];
 
   for (const deck of decks) {
     for (const card of deck.cards) {
       if (card.progress === 0) continue;
 
       const lastReview = card.lastReviewedAt || 0;
-      let intervalDays = 1;
+      let intervalDays = 14;
       if (card.progress === 1) intervalDays = 1;
       else if (card.progress === 2) intervalDays = 3;
       else if (card.progress === 3) intervalDays = 7;
-      else intervalDays = 14;
 
-      if (now - lastReview >= intervalDays * ONE_DAY) {
+      if (now - lastReview >= intervalDays * ONE_DAY_MS) {
         dueCards.push({ ...card, deckId: deck.id, language: deck.language });
       }
     }
   }
-  return dueCards.sort(() => Math.random() - 0.5).slice(0, 20); // Max 20 cards per day
+
+  return shuffleArray(dueCards).slice(0, limit);
 };
 
 export const useLingoStore = create<LingoState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       profile: null,
       decks: [],
       statistics: {
@@ -96,100 +108,214 @@ export const useLingoStore = create<LingoState>()(
       },
 
       setProfile: (profile) => set({ profile }),
-      
-      updateProfile: (updates) => set((state) => ({
-        profile: state.profile ? { ...state.profile, ...updates } : null
-      })),
 
-      addDeck: (deckData) => set((state) => ({
-        decks: [...state.decks, { ...deckData, id: Date.now().toString() }]
-      })),
+      updateProfile: (updates) =>
+        set((state) => ({
+          profile: state.profile ? { ...state.profile, ...updates } : null,
+        })),
 
-      updateDeck: (id, updates) => set((state) => ({
-        decks: state.decks.map(d => d.id === id ? { ...d, ...updates } : d)
-      })),
+      addDeck: (deckData) => {
+        const deckId = generateId();
+        const cards: Card[] = deckData.cards.map((c) => ({
+          id: generateId(),
+          wordNative: c.wordNative,
+          wordTranslation: c.wordTranslation,
+          emoji: c.emoji,
+          progress: 0,
+          learnedOnce: false,
+        }));
 
-      deleteDeck: (id) => set((state) => ({
-        decks: state.decks.filter(d => d.id !== id)
-      })),
+        set((state) => ({
+          decks: [
+            ...state.decks,
+            {
+              id: deckId,
+              title: deckData.title,
+              language: deckData.language,
+              cards,
+            },
+          ],
+        }));
 
-      addCard: (deckId, cardData) => set((state) => ({
-        decks: state.decks.map(d => {
-          if (d.id === deckId) {
-            return {
-              ...d,
-              cards: [...d.cards, { ...cardData, id: Date.now().toString(), progress: 0 }]
-            };
-          }
-          return d;
-        })
-      })),
+        return deckId;
+      },
 
-      updateCard: (deckId, cardId, updates) => set((state) => ({
-        decks: state.decks.map(d => {
-          if (d.id === deckId) {
-            return {
-              ...d,
-              cards: d.cards.map(c => c.id === cardId ? { ...c, ...updates } : c)
-            };
-          }
-          return d;
-        })
-      })),
+      updateDeck: (id, updates) =>
+        set((state) => ({
+          decks: state.decks.map((d) => (d.id === id ? { ...d, ...updates } : d)),
+        })),
 
-      deleteCard: (deckId, cardId) => set((state) => ({
-        decks: state.decks.map(d => {
-          if (d.id === deckId) {
-            return {
-              ...d,
-              cards: d.cards.filter(c => c.id !== cardId)
-            };
-          }
-          return d;
-        })
-      })),
+      deleteDeck: (id) =>
+        set((state) => ({
+          decks: state.decks.filter((d) => d.id !== id),
+        })),
 
-      updateStatistics: (stats) => set((state) => ({
-        statistics: {
-          ...state.statistics,
-          ...stats,
-        }
-      })),
-
-      recordAnswer: (deckId, cardId, isCorrect) => set((state) => {
-        const newStats = { ...state.statistics };
-        if (isCorrect) newStats.correctAnswers++;
-        else newStats.wrongAnswers++;
-
-        const newDecks = state.decks.map(d => {
-          if (d.id === deckId) {
-            const cards = d.cards.map(c => {
-              if (c.id === cardId) {
-                 if (isCorrect) {
-                   return { ...c, progress: c.progress + 1, lastReviewedAt: Date.now() };
-                 } else {
-                   // Spaced repetition: reset or halve progress on wrong answer
-                   return { ...c, progress: Math.max(0, c.progress - 1), lastReviewedAt: Date.now() };
-                 }
-              }
-              return c;
-            });
-            // Update total learned. Let's say a word is "learned" if progress hits 3 for the first time.
-            const card = cards.find(c => c.id === cardId);
-            if (card && card.progress === 3 && isCorrect) {
-              newStats.totalWordsLearned++;
+      addCard: (deckId, cardData) =>
+        set((state) => ({
+          decks: state.decks.map((d) => {
+            if (d.id === deckId) {
+              return {
+                ...d,
+                cards: [
+                  ...d.cards,
+                  {
+                    ...cardData,
+                    id: generateId(),
+                    progress: 0,
+                    learnedOnce: false,
+                  },
+                ],
+              };
             }
-            return { ...d, cards };
-          }
-          return d;
-        });
+            return d;
+          }),
+        })),
 
-        return { decks: newDecks, statistics: newStats };
-      }),
+      updateCard: (deckId, cardId, updates) =>
+        set((state) => ({
+          decks: state.decks.map((d) => {
+            if (d.id === deckId) {
+              return {
+                ...d,
+                cards: d.cards.map((c) => (c.id === cardId ? { ...c, ...updates } : c)),
+              };
+            }
+            return d;
+          }),
+        })),
+
+      deleteCard: (deckId, cardId) =>
+        set((state) => ({
+          decks: state.decks.map((d) => {
+            if (d.id === deckId) {
+              return {
+                ...d,
+                cards: d.cards.filter((c) => c.id !== cardId),
+              };
+            }
+            return d;
+          }),
+        })),
+
+      updateStatistics: (stats) =>
+        set((state) => ({
+          statistics: {
+            ...state.statistics,
+            ...stats,
+          },
+        })),
+
+      recordAnswer: (deckId, cardId, isCorrect) =>
+        set((state) => {
+          const newStats = { ...state.statistics };
+          if (isCorrect) newStats.correctAnswers++;
+          else newStats.wrongAnswers++;
+
+          const newDecks = state.decks.map((d) => {
+            if (d.id !== deckId) return d;
+
+            const cards = d.cards.map((c) => {
+              if (c.id !== cardId) return c;
+
+              if (isCorrect) {
+                const nextProgress = c.progress + 1;
+                const justLearned =
+                  !c.learnedOnce && nextProgress >= LEARNED_PROGRESS_THRESHOLD;
+                if (justLearned) {
+                  newStats.totalWordsLearned++;
+                }
+                return {
+                  ...c,
+                  progress: nextProgress,
+                  learnedOnce: c.learnedOnce || justLearned,
+                  lastReviewedAt: Date.now(),
+                };
+              }
+
+              return {
+                ...c,
+                progress: Math.max(0, c.progress - 1),
+                lastReviewedAt: Date.now(),
+              };
+            });
+
+            return { ...d, cards };
+          });
+
+          return { decks: newDecks, statistics: newStats };
+        }),
+
+      completeStudySession: (deckId) => {
+        const state = get();
+        const stats = state.statistics;
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        let newStreak = stats.streak || 0;
+        if (stats.lastStudiedDate !== todayStr) {
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+          newStreak = stats.lastStudiedDate === yesterdayStr ? newStreak + 1 : 1;
+        }
+
+        const nextGamesPlayed = stats.gamesPlayed + 1;
+        const existingBadges = stats.badges || [];
+        const unlockedBadges: string[] = [];
+
+        if (nextGamesPlayed >= 5 && !existingBadges.includes('5_games')) {
+          unlockedBadges.push('5_games');
+        }
+        if (stats.totalWordsLearned >= 10 && !existingBadges.includes('10_words')) {
+          unlockedBadges.push('10_words');
+        }
+        if (newStreak >= 3 && !existingBadges.includes('3_streak')) {
+          unlockedBadges.push('3_streak');
+        }
+
+        const nextBadges = [...existingBadges, ...unlockedBadges];
+
+        set((curr) => ({
+          statistics: {
+            ...curr.statistics,
+            gamesPlayed: nextGamesPlayed,
+            streak: newStreak,
+            lastStudiedDate: todayStr,
+            badges: nextBadges,
+          },
+          decks:
+            deckId && deckId !== 'review'
+              ? curr.decks.map((d) =>
+                  d.id === deckId ? { ...d, lastPlayedAt: Date.now() } : d
+                )
+              : curr.decks,
+        }));
+
+        return { unlockedBadges };
+      },
     }),
     {
       name: 'lingo-cards-storage',
+      version: 1,
       storage: createJSONStorage(() => AsyncStorage),
+      migrate: (persistedState: unknown, version: number) => {
+        if (version === 0 && persistedState && typeof persistedState === 'object') {
+          const state = persistedState as Partial<LingoState>;
+          const decks = Array.isArray(state.decks)
+            ? state.decks.map((deck) => ({
+                ...deck,
+                cards: Array.isArray(deck.cards)
+                  ? deck.cards.map((card) => ({
+                      ...card,
+                      learnedOnce: card.learnedOnce ?? card.progress >= LEARNED_PROGRESS_THRESHOLD,
+                    }))
+                  : [],
+              }))
+            : [];
+          return { ...state, decks } as LingoState;
+        }
+        return persistedState as LingoState;
+      },
     }
   )
 );

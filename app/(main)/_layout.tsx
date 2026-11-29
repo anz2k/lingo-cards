@@ -15,6 +15,24 @@ export default function MainLayout() {
         }} 
       />
       <Stack.Screen 
+        name="create-deck" 
+        options={{ 
+          title: 'Uus pakk',
+        }} 
+      />
+      <Stack.Screen 
+        name="import" 
+        options={{ 
+          title: 'Impordi pakk',
+        }} 
+      />
+      <Stack.Screen 
+        name="discover" 
+        options={{ 
+          title: 'Avasta pakke',
+        }} 
+      />
+      <Stack.Screen 
         name="deck/[id]" 
         options={{ 
           title: 'Paki Detailid',

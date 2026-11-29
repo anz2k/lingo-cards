@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../store/useLingoStore';
 import { LanguagePicker } from '../components/LanguagePicker';
+import { generateId } from '../utils/id';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -14,12 +15,12 @@ export default function Onboarding() {
 
   const handleFinish = () => {
     if (!name.trim() || !nativeLanguage.trim() || !learningLanguage.trim()) {
-      alert('Palun täida kõik väljad!');
+      Alert.alert('Puuduvad andmed', 'Palun täida kõik väljad!');
       return;
     }
 
     setProfile({
-      id: Date.now().toString(),
+      id: generateId(),
       name: name.trim(),
       nativeLanguage: nativeLanguage.trim(),
       learningLanguages: [learningLanguage.trim()],

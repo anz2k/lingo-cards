@@ -1,12 +1,15 @@
-import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore, Deck, getDueCards } from '../../store/useLingoStore';
 import { Plus, Download, Play, Compass, BrainCircuit } from 'lucide-react-native';
 
 export default function Dashboard() {
   const router = useRouter();
-  const { profile, decks, statistics } = useLingoStore();
+  const decks = useLingoStore((state) => state.decks);
+  const statistics = useLingoStore((state) => state.statistics);
+
+  const dueCardsCount = useMemo(() => getDueCards(decks).length, [decks]);
 
   const handleAddDeck = () => {
     router.push('/(main)/create-deck');
@@ -82,7 +85,7 @@ export default function Dashboard() {
 
       <Text style={styles.sectionTitle}>Sinu kaardipakid</Text>
 
-      {getDueCards(decks).length > 0 && (
+      {dueCardsCount > 0 && (
         <TouchableOpacity 
           style={styles.reviewCard}
           onPress={() => router.push(`/(main)/learn/review`)}
@@ -91,7 +94,7 @@ export default function Dashboard() {
             <BrainCircuit size={32} color="#FFF" />
             <View>
               <Text style={styles.reviewTitle}>Päevane Kordamine 🧠</Text>
-              <Text style={styles.reviewSubtitle}>Sinu isiklik kordamispakk! ({getDueCards(decks).length} sõna)</Text>
+              <Text style={styles.reviewSubtitle}>Sinu isiklik kordamispakk! ({dueCardsCount} sõna)</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -111,13 +114,28 @@ export default function Dashboard() {
       />
 
       <View style={styles.fabContainer}>
-         <TouchableOpacity style={[styles.fab, styles.fabExplore]} onPress={handleDiscoverDecks}>
+         <TouchableOpacity
+          style={[styles.fab, styles.fabExplore]}
+          onPress={handleDiscoverDecks}
+          accessibilityRole="button"
+          accessibilityLabel="Avasta valmispakke"
+        >
           <Compass color="#FFF" size={24} />
         </TouchableOpacity>
-         <TouchableOpacity style={[styles.fab, styles.fabSecondary]} onPress={handleImportDeck}>
+         <TouchableOpacity
+          style={[styles.fab, styles.fabSecondary]}
+          onPress={handleImportDeck}
+          accessibilityRole="button"
+          accessibilityLabel="Impordi kaardipakk"
+        >
           <Download color="#FFF" size={24} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.fab} onPress={handleAddDeck}>
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={handleAddDeck}
+          accessibilityRole="button"
+          accessibilityLabel="Loo uus kaardipakk"
+        >
           <Plus color="#FFF" size={24} />
         </TouchableOpacity>
       </View>

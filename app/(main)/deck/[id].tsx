@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, Alert, Share } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useLingoStore, Card } from '../../../store/useLingoStore';
+import { serializeDeckForExport } from '../../../utils/deckSerialization';
 import { Trash2, Plus, Share as ShareIcon } from 'lucide-react-native';
 
 export default function DeckDetails() {
@@ -62,12 +63,12 @@ export default function DeckDetails() {
 
   const handleExportDeck = async () => {
     try {
-      const exportData = JSON.stringify(deck, null, 2);
+      const exportData = serializeDeckForExport(deck);
       await Share.share({
         message: exportData,
         title: `LingoCards: ${deck.title}`
       });
-    } catch (error) {
+    } catch {
       Alert.alert('Viga', 'Paki eksportimine ebaõnnestus.');
     }
   };

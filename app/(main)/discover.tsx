@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, KeyboardAvoidingView } from 'react-native';
-import { useRouter, Stack } from 'expo-router';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { Stack } from 'expo-router';
 import { useLingoStore } from '../../store/useLingoStore';
 import { Download, Compass } from 'lucide-react-native';
 
@@ -73,20 +73,17 @@ const PREBUILT_DECKS = [
 ];
 
 export default function DiscoverDecks() {
-  const router = useRouter();
-  const { addDeck } = useLingoStore();
+  const addDeck = useLingoStore((state) => state.addDeck);
 
   const handleDownload = (preset: typeof PREBUILT_DECKS[0]) => {
-    // Generate fresh Unique IDs for cards so they don't crash
-    const freshCards = preset.cards.map(c => ({
-      ...c,
-      id: Math.random().toString(36).substring(7)
-    }));
-
     addDeck({
       title: preset.title,
       language: preset.language,
-      cards: freshCards
+      cards: preset.cards.map(({ wordNative, wordTranslation, emoji }) => ({
+        wordNative,
+        wordTranslation,
+        emoji,
+      })),
     });
 
     Alert.alert(

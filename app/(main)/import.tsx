@@ -1,54 +1,50 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import {
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../../store/useLingoStore';
+import { IMPORT_LIMITS, parseAndValidateDeckImport } from '../../utils/deckSerialization';
 
 export default function ImportDeck() {
   const router = useRouter();
-  const { addDeck, addCard } = useLingoStore();
-  
+  const addDeck = useLingoStore((state) => state.addDeck);
+
   const [importText, setImportText] = useState('');
 
   const handleImport = () => {
-    try {
-      // Very simple JSON import structure parsing, or simple text parsing.
-      // We will expect JSON: { "title": "...", "language": "...", "cards": [ { "wordNative": "..", "wordTranslation": ".." } ] }
-      const parsed = JSON.parse(importText);
-      
-      if (!parsed.title || !parsed.language || !Array.isArray(parsed.cards)) {
-        throw new Error("Vigane struktuur");
-      }
+    const result = parseAndValidateDeckImport(importText);
 
-      // 1. Create a dummy deck to get ID (Zustand logic uses Date.now and handles it)
-      // Actually our addDeck doesn't return the ID. Let's just create it directly via getState or update function.
-      const newDeckId = Date.now().toString();
-      
-      useLingoStore.setState((state) => {
-        const newDeck = {
-          id: newDeckId,
-          title: parsed.title,
-          language: parsed.language,
-          // inject ID and progress into parsed cards
-          cards: parsed.cards.map((c: any, index: number) => ({
-            id: newDeckId + '-' + index,
-            wordNative: c.wordNative,
-            wordTranslation: c.wordTranslation,
-            progress: 0
-          }))
-        };
-        return { decks: [...state.decks, newDeck] };
-      });
-
-      Alert.alert('Edukalt imporditud!', 'Uus pakk on lisatud sinu kollektsiooni.', [
-        { text: 'OK', onPress: () => router.back() }
-      ]);
-    } catch (e) {
-       Alert.alert('Viga', 'Imporditav tekst peab olema korrektne JSON formaat uue paki infoga.');
+    if (!result.ok) {
+      Alert.alert('Vigane import', result.error);
+      return;
     }
+
+    addDeck({
+      title: result.data.title,
+      language: result.data.language,
+      cards: result.data.cards,
+    });
+
+    Alert.alert(
+      'Edukalt imporditud!',
+      `Pakk "${result.data.title}" (${result.data.cards.length} kaarti) on lisatud sinu kollektsiooni.`,
+      [{ text: 'OK', onPress: () => router.back() }]
+    );
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Impordi kaardipakk</Text>
         <Text style={styles.description}>
@@ -58,14 +54,23 @@ export default function ImportDeck() {
         <TextInput
           style={styles.input}
           multiline
-          placeholder={'{\n  "title": "Värvid",\n  "language": "Inglise",\n  "cards": [\n    { "wordNative": "punane", "wordTranslation": "red" }\n  ]\n}'}
+          maxLength={IMPORT_LIMITS.MAX_JSON_BYTES}
+          placeholder={
+            '{\n  "title": "Värvid",\n  "language": "inglise",\n  "cards": [\n    { "wordNative": "punane", "wordTranslation": "red" }\n  ]\n}'
+          }
+          placeholderTextColor="#A0AEC0"
           value={importText}
           onChangeText={setImportText}
           autoCapitalize="none"
           autoCorrect={false}
         />
 
-        <TouchableOpacity style={styles.importButton} onPress={handleImport}>
+        <TouchableOpacity
+          style={styles.importButton}
+          onPress={handleImport}
+          accessibilityRole="button"
+          accessibilityLabel="Impordi kaardipaki andmed"
+        >
           <Text style={styles.importButtonText}>Impordi Andmed</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -97,5 +102,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
-  importButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' }
+  importButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
 });

@@ -8,11 +8,11 @@ export default function Index() {
   const profile = useLingoStore((state) => state.profile);
 
   useEffect(() => {
-    useLingoStore.persist.onFinishHydration(() => setIsHydrated(true));
-    // If it's already hydrated when component mounts
+    const unsubscribe = useLingoStore.persist.onFinishHydration(() => setIsHydrated(true));
     if (useLingoStore.persist.hasHydrated()) {
       setIsHydrated(true);
     }
+    return unsubscribe;
   }, []);
 
   if (!isHydrated) {
