@@ -1,13 +1,17 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { Plus, Download, Play, Compass, BrainCircuit, Settings } from 'lucide-react-native';
 import { useLingoStore, Deck, getDueCards } from '../../store/useLingoStore';
-import { Plus, Download, Play, Compass, BrainCircuit } from 'lucide-react-native';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import type { ThemeColors } from '../../constants/theme';
 
 export default function Dashboard() {
   const router = useRouter();
   const decks = useLingoStore((state) => state.decks);
   const statistics = useLingoStore((state) => state.statistics);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const dueCardsCount = useMemo(() => getDueCards(decks).length, [decks]);
 
@@ -16,17 +20,18 @@ export default function Dashboard() {
   };
 
   const handleImportDeck = () => {
-     router.push('/(main)/import');
+    router.push('/(main)/import');
   };
 
   const handleDiscoverDecks = () => {
-     router.push('/(main)/discover');
+    router.push('/(main)/discover');
   };
 
   const renderDeck = ({ item }: { item: Deck }) => {
-    const learnedCount = item.cards.filter(c => c.progress > 0).length;
-    const percent = item.cards.length > 0 ? Math.round((learnedCount / item.cards.length) * 100) : 0;
-    
+    const learnedCount = item.cards.filter((c) => c.progress > 0).length;
+    const percent =
+      item.cards.length > 0 ? Math.round((learnedCount / item.cards.length) * 100) : 0;
+
     let dateString = '';
     if (item.lastPlayedAt) {
       const d = new Date(item.lastPlayedAt);
@@ -34,26 +39,28 @@ export default function Dashboard() {
     }
 
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.deckCard}
         onPress={() => router.push(`/(main)/deck/${item.id}`)}
       >
         <View style={styles.deckHeader}>
           <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={styles.deckTitle} numberOfLines={1}>{item.title}</Text>
+            <Text style={styles.deckTitle} numberOfLines={1}>
+              {item.title}
+            </Text>
             {dateString ? <Text style={styles.deckLastPlayed}>Viimati: {dateString}</Text> : null}
           </View>
           <Text style={styles.deckLanguage}>{item.language}</Text>
         </View>
-        
+
         <View style={styles.deckFooter}>
           <View>
             <Text style={styles.deckCounts}>{item.cards.length} kaarti</Text>
             {item.cards.length > 0 && <Text style={styles.deckPercent}>🎯 Selge: {percent}%</Text>}
           </View>
-          
+
           {item.cards.length > 0 && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.playButton}
               onPress={() => router.push(`/(main)/learn/${item.id}`)}
             >
@@ -68,6 +75,22 @@ export default function Dashboard() {
 
   return (
     <View style={styles.container}>
+      <Stack.Screen
+        options={{
+          title: 'Minu Pakid',
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={() => router.push('/(main)/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Seaded ja profiil"
+              style={{ padding: 4 }}
+            >
+              <Settings size={22} color={colors.textSecondary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+
       <View style={styles.statsContainer}>
         <View style={styles.statBox}>
           <Text style={styles.statNumber}>{Math.floor(statistics.totalWordsLearned / 10) + 1}</Text>
@@ -86,15 +109,17 @@ export default function Dashboard() {
       <Text style={styles.sectionTitle}>Sinu kaardipakid</Text>
 
       {dueCardsCount > 0 && (
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.reviewCard}
-          onPress={() => router.push(`/(main)/learn/review`)}
+          onPress={() => router.push('/(main)/learn/review')}
         >
           <View style={styles.reviewContent}>
             <BrainCircuit size={32} color="#FFF" />
             <View>
               <Text style={styles.reviewTitle}>Päevane Kordamine 🧠</Text>
-              <Text style={styles.reviewSubtitle}>Sinu isiklik kordamispakk! ({dueCardsCount} sõna)</Text>
+              <Text style={styles.reviewSubtitle}>
+                Sinu isiklik kordamispakk! ({dueCardsCount} sõna)
+              </Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -114,7 +139,7 @@ export default function Dashboard() {
       />
 
       <View style={styles.fabContainer}>
-         <TouchableOpacity
+        <TouchableOpacity
           style={[styles.fab, styles.fabExplore]}
           onPress={handleDiscoverDecks}
           accessibilityRole="button"
@@ -122,7 +147,7 @@ export default function Dashboard() {
         >
           <Compass color="#FFF" size={24} />
         </TouchableOpacity>
-         <TouchableOpacity
+        <TouchableOpacity
           style={[styles.fab, styles.fabSecondary]}
           onPress={handleImportDeck}
           accessibilityRole="button"
@@ -143,187 +168,188 @@ export default function Dashboard() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F7FA',
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    padding: 16,
-    gap: 16,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: '#FFF',
-    padding: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#4299E1',
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#718096',
-    fontWeight: '500',
-    textTransform: 'uppercase',
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#2D3748',
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 100, // Make room for FAB
-  },
-  reviewCard: {
-    backgroundColor: '#6B46C1', // deep satisfying purple
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: '#6B46C1',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  reviewContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  reviewTitle: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  reviewSubtitle: {
-    color: '#E9D8FD',
-    fontSize: 14,
-    marginTop: 2,
-  },
-  deckCard: {
-    backgroundColor: '#FFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  deckHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  deckTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#2D3748',
-  },
-  deckLanguage: {
-    fontSize: 12,
-    color: '#ECC94B', // Playful yellow/gold
-    backgroundColor: '#FEFCBF',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontWeight: '600',
-    overflow: 'hidden',
-  },
-  deckLastPlayed: {
-    fontSize: 11,
-    color: '#A0AEC0',
-    marginTop: 4,
-  },
-  deckPercent: {
-    fontSize: 12,
-    color: '#48BB78',
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  deckFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#EDF2F7',
-    paddingTop: 12,
-  },
-  deckCounts: {
-    color: '#718096',
-    fontSize: 14,
-  },
-  playButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#48BB78', // Green for action
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 6,
-  },
-  playButtonText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-  },
-  emptyState: {
-    padding: 32,
-    alignItems: 'center',
-  },
-  emptyStateText: {
-    fontSize: 16,
-    color: '#4A5568',
-    fontWeight: '600',
-  },
-  emptyStateSubtext: {
-    fontSize: 14,
-    color: '#A0AEC0',
-    marginTop: 8,
-  },
-  fabContainer: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    flexDirection: 'row',
-    gap: 12,
-  },
-  fab: {
-    backgroundColor: '#4299E1',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#4299E1',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  fabSecondary: {
-    backgroundColor: '#9F7AEA', // Purple for import
-    shadowColor: '#9F7AEA',
-  },
-  fabExplore: {
-    backgroundColor: '#ED8936', // Orange for discovery
-    shadowColor: '#ED8936',
-  }
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    statsContainer: {
+      flexDirection: 'row',
+      padding: 16,
+      gap: 16,
+    },
+    statBox: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      padding: 16,
+      borderRadius: 16,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    statNumber: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: colors.primary,
+      marginBottom: 4,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: colors.textMuted,
+      fontWeight: '500',
+      textTransform: 'uppercase',
+    },
+    sectionTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: colors.textPrimary,
+      marginHorizontal: 16,
+      marginTop: 8,
+      marginBottom: 16,
+    },
+    listContent: {
+      paddingHorizontal: 16,
+      paddingBottom: 100,
+    },
+    reviewCard: {
+      backgroundColor: colors.purpleDark,
+      marginHorizontal: 16,
+      marginBottom: 16,
+      padding: 16,
+      borderRadius: 16,
+      shadowColor: colors.purpleDark,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    reviewContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+    },
+    reviewTitle: {
+      color: '#FFF',
+      fontSize: 18,
+      fontWeight: 'bold',
+    },
+    reviewSubtitle: {
+      color: colors.purpleSoftText,
+      fontSize: 14,
+      marginTop: 2,
+    },
+    deckCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 12,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    deckHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    deckTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: colors.textPrimary,
+    },
+    deckLanguage: {
+      fontSize: 12,
+      color: colors.warningText,
+      backgroundColor: colors.warningSoft,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontWeight: '600',
+      overflow: 'hidden',
+    },
+    deckLastPlayed: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    deckPercent: {
+      fontSize: 12,
+      color: colors.success,
+      fontWeight: '600',
+      marginTop: 4,
+    },
+    deckFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 12,
+    },
+    deckCounts: {
+      color: colors.textMuted,
+      fontSize: 14,
+    },
+    playButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.success,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 12,
+      gap: 6,
+    },
+    playButtonText: {
+      color: '#FFF',
+      fontWeight: 'bold',
+    },
+    emptyState: {
+      padding: 32,
+      alignItems: 'center',
+    },
+    emptyStateText: {
+      fontSize: 16,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+    emptyStateSubtext: {
+      fontSize: 14,
+      color: colors.textMuted,
+      marginTop: 8,
+    },
+    fabContainer: {
+      position: 'absolute',
+      bottom: 24,
+      right: 24,
+      flexDirection: 'row',
+      gap: 12,
+    },
+    fab: {
+      backgroundColor: colors.primary,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      justifyContent: 'center',
+      alignItems: 'center',
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    fabSecondary: {
+      backgroundColor: colors.purple,
+      shadowColor: colors.purple,
+    },
+    fabExplore: {
+      backgroundColor: colors.orange,
+      shadowColor: colors.orange,
+    },
+  });

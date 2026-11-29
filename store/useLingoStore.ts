@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ThemePreference } from '../constants/theme';
 import { generateId } from '../utils/id';
 import {
   applyAnswerToCard,
@@ -55,10 +56,13 @@ interface LingoState {
   profile: Profile | null;
   decks: Deck[];
   statistics: Statistics;
+  themePreference: ThemePreference;
 
   // Actions
   setProfile: (profile: Profile) => void;
   updateProfile: (updates: Partial<Profile>) => void;
+  setThemePreference: (pref: ThemePreference) => void;
+  resetAllData: () => void;
 
   addDeck: (deck: { title: string; language: string; cards: NewCardInput[] }) => string;
   updateDeck: (id: string, updates: Partial<Omit<Deck, 'id'>>) => void;
@@ -82,6 +86,7 @@ export const useLingoStore = create<LingoState>()(
     (set, get) => ({
       profile: null,
       decks: [],
+      themePreference: 'system',
       statistics: {
         totalWordsLearned: 0,
         correctAnswers: 0,
@@ -97,6 +102,22 @@ export const useLingoStore = create<LingoState>()(
         set((state) => ({
           profile: state.profile ? { ...state.profile, ...updates } : null,
         })),
+
+      setThemePreference: (themePreference) => set({ themePreference }),
+
+      resetAllData: () =>
+        set({
+          profile: null,
+          decks: [],
+          statistics: {
+            totalWordsLearned: 0,
+            correctAnswers: 0,
+            wrongAnswers: 0,
+            gamesPlayed: 0,
+            streak: 0,
+            badges: [],
+          },
+        }),
 
       addDeck: (deckData) => {
         const deckId = generateId();

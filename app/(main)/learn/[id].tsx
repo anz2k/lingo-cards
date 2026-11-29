@@ -20,7 +20,8 @@ import {
   SpeechMode,
   TextInputMode,
 } from '../../../features/learn/GameModeViews';
-import { learnStyles as styles } from '../../../features/learn/styles';
+import { createLearnStyles } from '../../../features/learn/styles';
+import { useAppTheme } from '../../../hooks/useAppTheme';
 import {
   Direction,
   FeedbackState,
@@ -39,6 +40,8 @@ export default function LearnDeck() {
   const profile = useLingoStore((state) => state.profile);
   const recordAnswer = useLingoStore((state) => state.recordAnswer);
   const completeStudySession = useLingoStore((state) => state.completeStudySession);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createLearnStyles(colors), [colors]);
 
   const deck: StudyDeck | undefined = useMemo(() => {
     if (id === 'review') {
@@ -286,7 +289,7 @@ export default function LearnDeck() {
   if (!deck) {
     return (
       <SafeAreaView style={styles.center}>
-        <Text>Pakki ei leitud</Text>
+        <Text style={{ color: colors.textPrimary }}>Pakki ei leitud</Text>
       </SafeAreaView>
     );
   }
@@ -441,7 +444,7 @@ export default function LearnDeck() {
             accessibilityRole="button"
             accessibilityLabel="Sulge õppimine"
           >
-            <X color="#2D3748" size={24} />
+            <X color={colors.textPrimary} size={24} />
           </TouchableOpacity>
           <View style={styles.statsBar}>
             <Text style={styles.statCorrect}>✅ {sessionStats.correct}</Text>

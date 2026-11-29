@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { Stack } from 'expo-router';
 import { Download, Compass } from 'lucide-react-native';
 import { useLingoStore } from '../../store/useLingoStore';
 import { PREBUILT_DECKS, PrebuiltDeck } from '../../data/prebuiltDecks';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import type { ThemeColors } from '../../constants/theme';
 
 export default function DiscoverDecks() {
   const addDeck = useLingoStore((state) => state.addDeck);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handleDownload = (preset: PrebuiltDeck) => {
     addDeck({
@@ -32,7 +36,7 @@ export default function DiscoverDecks() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Compass size={48} color="#4299E1" />
+          <Compass size={48} color={colors.primary} />
           <Text style={styles.title}>Valmispakid</Text>
           <Text style={styles.subtitle}>
             Lisa endale ühe nupuvajutusega põnevaid uusi sõnapakke, mis on professionaalselt ette
@@ -68,67 +72,68 @@ export default function DiscoverDecks() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F7FA' },
-  scrollContent: { padding: 24, paddingBottom: 64 },
-  header: { alignItems: 'center', marginBottom: 32 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#2D3748', marginTop: 16 },
-  subtitle: { fontSize: 16, color: '#718096', textAlign: 'center', marginTop: 8 },
-  deckCard: {
-    backgroundColor: '#FFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  deckInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    paddingRight: 16,
-  },
-  deckIcon: {
-    fontSize: 40,
-    marginRight: 16,
-  },
-  deckDetails: {
-    flex: 1,
-  },
-  deckTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#2D3748',
-  },
-  deckLanguage: {
-    fontSize: 14,
-    color: '#4299E1',
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  deckDescription: {
-    fontSize: 14,
-    color: '#718096',
-    marginTop: 4,
-  },
-  downloadBtn: {
-    backgroundColor: '#48BB78',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  downloadBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginTop: 4,
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    scrollContent: { padding: 24, paddingBottom: 64 },
+    header: { alignItems: 'center', marginBottom: 32 },
+    title: { fontSize: 24, fontWeight: 'bold', color: colors.textPrimary, marginTop: 16 },
+    subtitle: { fontSize: 16, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
+    deckCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 16,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 4,
+      elevation: 2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    deckInfo: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      paddingRight: 16,
+    },
+    deckIcon: {
+      fontSize: 40,
+      marginRight: 16,
+    },
+    deckDetails: {
+      flex: 1,
+    },
+    deckTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: colors.textPrimary,
+    },
+    deckLanguage: {
+      fontSize: 14,
+      color: colors.primary,
+      fontWeight: '600',
+      marginTop: 4,
+    },
+    deckDescription: {
+      fontSize: 14,
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    downloadBtn: {
+      backgroundColor: colors.success,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    downloadBtnText: {
+      color: '#FFF',
+      fontSize: 14,
+      fontWeight: 'bold',
+      marginTop: 4,
+    },
+  });

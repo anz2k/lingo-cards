@@ -1,14 +1,24 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import { Volume2, Mic, MicOff, Check, X } from 'lucide-react-native';
-import { learnStyles as styles } from './styles';
+import { createLearnStyles, LearnStyles } from './styles';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import type { ThemeColors } from '../../constants/theme';
 import type { Direction, FeedbackState, GameMode, StudyCard } from './types';
+
+function useLearnStyles(): { styles: LearnStyles; colors: ThemeColors } {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createLearnStyles(colors), [colors]);
+  return { styles, colors };
+}
 
 interface QuestionPromptProps {
   emoji?: string;
   questionLabel: string;
   question: string;
   onSpeakQuestion: () => void;
+  styles: LearnStyles;
+  colors: ThemeColors;
 }
 
 function QuestionPrompt({
@@ -16,6 +26,8 @@ function QuestionPrompt({
   questionLabel,
   question,
   onSpeakQuestion,
+  styles,
+  colors,
 }: QuestionPromptProps) {
   return (
     <>
@@ -29,7 +41,7 @@ function QuestionPrompt({
           accessibilityRole="button"
           accessibilityLabel="Kuula küsimust"
         >
-          <Volume2 size={24} color="#718096" />
+          <Volume2 size={24} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
     </>
@@ -57,6 +69,8 @@ export function FlashcardMode({
   onSpeakQuestion,
   onSpeakAnswer,
 }: FlashcardModeProps) {
+  const { styles, colors } = useLearnStyles();
+
   return (
     <TouchableOpacity style={styles.flashcard} onPress={onFlip} activeOpacity={0.9}>
       <QuestionPrompt
@@ -64,6 +78,8 @@ export function FlashcardMode({
         questionLabel={questionLabel}
         question={question}
         onSpeakQuestion={onSpeakQuestion}
+        styles={styles}
+        colors={colors}
       />
 
       {flipped ? (
@@ -77,7 +93,7 @@ export function FlashcardMode({
               accessibilityRole="button"
               accessibilityLabel="Kuula vastust"
             >
-              <Volume2 size={28} color="#4299E1" />
+              <Volume2 size={28} color={colors.primary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -111,6 +127,8 @@ export function MultipleChoiceMode({
   onSelect,
   onSpeakQuestion,
 }: MultipleChoiceModeProps) {
+  const { styles, colors } = useLearnStyles();
+
   return (
     <View style={styles.multipleChoiceContainer}>
       <QuestionPrompt
@@ -118,6 +136,8 @@ export function MultipleChoiceMode({
         questionLabel={questionLabel}
         question={question}
         onSpeakQuestion={onSpeakQuestion}
+        styles={styles}
+        colors={colors}
       />
 
       <View style={styles.optionsList}>
@@ -171,6 +191,8 @@ export function TextInputMode({
   onNext,
   onSpeakQuestion,
 }: TextInputModeProps) {
+  const { styles, colors } = useLearnStyles();
+
   return (
     <View style={styles.textInputContainer}>
       <QuestionPrompt
@@ -178,6 +200,8 @@ export function TextInputMode({
         questionLabel={questionLabel}
         question={question}
         onSpeakQuestion={onSpeakQuestion}
+        styles={styles}
+        colors={colors}
       />
 
       <TextInput
@@ -187,7 +211,7 @@ export function TextInputMode({
           feedback === 'incorrect' && styles.inputWrong,
         ]}
         placeholder="Trüki siia..."
-        placeholderTextColor="#A0AEC0"
+        placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChangeText}
         editable={feedback === 'none'}
@@ -229,6 +253,8 @@ export function SpeechMode({
   onToggleRecording,
   onSpeakQuestion,
 }: SpeechModeProps) {
+  const { styles, colors } = useLearnStyles();
+
   return (
     <View style={styles.textInputContainer}>
       <QuestionPrompt
@@ -236,6 +262,8 @@ export function SpeechMode({
         questionLabel={questionLabel}
         question={question}
         onSpeakQuestion={onSpeakQuestion}
+        styles={styles}
+        colors={colors}
       />
 
       <View style={styles.speechArea}>
@@ -278,6 +306,8 @@ export function MatchingMode({
   direction,
   onSelect,
 }: MatchingModeProps) {
+  const { styles } = useLearnStyles();
+
   return (
     <View style={styles.matchingContainer}>
       <View style={styles.matchingColumn}>
@@ -351,6 +381,8 @@ export function FeedbackFooter({
   onNext,
   onSpeakAnswer,
 }: FeedbackFooterProps) {
+  const { styles, colors } = useLearnStyles();
+
   return (
     <View style={styles.feedbackArea}>
       {mode === 'simple' && flipped && feedback === 'none' && (
@@ -380,7 +412,7 @@ export function FeedbackFooter({
             <Text
               style={[
                 styles.feedbackTitle,
-                feedback === 'correct' ? { color: '#48BB78' } : { color: '#F56565' },
+                feedback === 'correct' ? { color: colors.success } : { color: colors.danger },
               ]}
             >
               {feedback === 'correct' ? 'Õige vastus! 🎉' : 'Vale vastus! 😅'}
@@ -394,7 +426,7 @@ export function FeedbackFooter({
                   accessibilityRole="button"
                   accessibilityLabel="Kuula õiget vastust"
                 >
-                  <Volume2 size={20} color="#4A5568" />
+                  <Volume2 size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
             )}

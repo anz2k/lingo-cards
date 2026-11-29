@@ -1,13 +1,27 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../store/useLingoStore';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { generateId } from '../utils/id';
+import { useAppTheme } from '../hooks/useAppTheme';
+import type { ThemeColors } from '../constants/theme';
 
 export default function Onboarding() {
   const router = useRouter();
   const setProfile = useLingoStore((state) => state.setProfile);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [name, setName] = useState('');
   const [nativeLanguage, setNativeLanguage] = useState('');
@@ -30,7 +44,10 @@ export default function Onboarding() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerContainer}>
           <Text style={styles.title}>LingoCards 🚀</Text>
@@ -42,20 +59,21 @@ export default function Onboarding() {
           <TextInput
             style={styles.input}
             placeholder="Näiteks: Anna"
+            placeholderTextColor={colors.textMuted}
             value={name}
             onChangeText={setName}
             autoCorrect={false}
           />
 
           <Text style={styles.label}>Mis on sinu emakeel?</Text>
-          <LanguagePicker 
+          <LanguagePicker
             value={nativeLanguage}
             onSelect={setNativeLanguage}
             placeholder="Vali emakeel"
           />
 
           <Text style={styles.label}>Mis keelt sa soovid õppida?</Text>
-          <LanguagePicker 
+          <LanguagePicker
             value={learningLanguage}
             onSelect={setLearningLanguage}
             placeholder="Vali õpitav keel"
@@ -70,69 +88,70 @@ export default function Onboarding() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F7FA', // Clean light gray/blue vibe
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#2D3748', // Tailwind Gray-800
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 18,
-    color: '#718096', // Tailwind Gray-500
-  },
-  formContainer: {
-    backgroundColor: '#FFFFFF',
-    padding: 24,
-    borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#4A5568',
-    marginBottom: 8,
-    marginTop: 16,
-  },
-  input: {
-    backgroundColor: '#EDF2F7',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    color: '#2D3748',
-  },
-  button: {
-    backgroundColor: '#4299E1', // Cheerful blue
-    padding: 18,
-    borderRadius: 16,
-    alignItems: 'center',
-    marginTop: 32,
-    shadowColor: '#4299E1',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  buttonText: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    headerContainer: {
+      alignItems: 'center',
+      marginBottom: 40,
+    },
+    title: {
+      fontSize: 36,
+      fontWeight: 'bold',
+      color: colors.textPrimary,
+      marginBottom: 8,
+    },
+    subtitle: {
+      fontSize: 18,
+      color: colors.textMuted,
+    },
+    formContainer: {
+      backgroundColor: colors.surface,
+      padding: 24,
+      borderRadius: 24,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 12,
+      elevation: 3,
+    },
+    label: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      marginBottom: 8,
+      marginTop: 16,
+    },
+    input: {
+      backgroundColor: colors.inputBackground,
+      borderRadius: 12,
+      padding: 16,
+      fontSize: 16,
+      color: colors.textPrimary,
+    },
+    button: {
+      backgroundColor: colors.primary,
+      padding: 18,
+      borderRadius: 16,
+      alignItems: 'center',
+      marginTop: 32,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    buttonText: {
+      color: '#FFF',
+      fontSize: 18,
+      fontWeight: 'bold',
+    },
+  });

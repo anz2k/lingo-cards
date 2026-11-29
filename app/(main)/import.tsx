@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Text,
   StyleSheet,
@@ -12,10 +12,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useLingoStore } from '../../store/useLingoStore';
 import { IMPORT_LIMITS, parseAndValidateDeckImport } from '../../utils/deckSerialization';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import type { ThemeColors } from '../../constants/theme';
 
 export default function ImportDeck() {
   const router = useRouter();
   const addDeck = useLingoStore((state) => state.addDeck);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [importText, setImportText] = useState('');
 
@@ -58,7 +62,7 @@ export default function ImportDeck() {
           placeholder={
             '{\n  "title": "Värvid",\n  "language": "inglise",\n  "cards": [\n    { "wordNative": "punane", "wordTranslation": "red" }\n  ]\n}'
           }
-          placeholderTextColor="#A0AEC0"
+          placeholderTextColor={colors.textMuted}
           value={importText}
           onChangeText={setImportText}
           autoCapitalize="none"
@@ -78,29 +82,30 @@ export default function ImportDeck() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F7FA' },
-  content: { padding: 24 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#2D3748', marginBottom: 8 },
-  description: { fontSize: 16, color: '#718096', marginBottom: 24 },
-  input: {
-    backgroundColor: '#FFF',
-    borderWidth: 1,
-    borderColor: '#EDF2F7',
-    borderRadius: 12,
-    padding: 16,
-    height: 300,
-    textAlignVertical: 'top',
-    fontSize: 14,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    color: '#2D3748',
-    marginBottom: 24,
-  },
-  importButton: {
-    backgroundColor: '#9F7AEA',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  importButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 24 },
+    title: { fontSize: 24, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 8 },
+    description: { fontSize: 16, color: colors.textMuted, marginBottom: 24 },
+    input: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 16,
+      height: 300,
+      textAlignVertical: 'top',
+      fontSize: 14,
+      fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+      color: colors.textPrimary,
+      marginBottom: 24,
+    },
+    importButton: {
+      backgroundColor: colors.purple,
+      padding: 16,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    importButtonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
+  });

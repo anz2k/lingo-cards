@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
-import { learnStyles as styles } from './styles';
+import { createLearnStyles } from './styles';
+import { useAppTheme } from '../../hooks/useAppTheme';
 import type { Direction, GameMode, Goal } from './types';
 
 interface LearnSettingsViewProps {
@@ -42,6 +43,9 @@ export function LearnSettingsView({
   onStart,
   onBack,
 }: LearnSettingsViewProps) {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createLearnStyles(colors), [colors]);
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
@@ -50,7 +54,7 @@ export function LearnSettingsView({
           accessibilityRole="button"
           accessibilityLabel="Tagasi"
         >
-          <ArrowLeft color="#2D3748" size={24} />
+          <ArrowLeft color={colors.textPrimary} size={24} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Õppimise seaded</Text>
         <View style={{ width: 24 }} />
