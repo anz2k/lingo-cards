@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { generateId, shuffleArray } from '../utils/id';
+import { generateId } from '../utils/id';
+import {
+  applyAnswerToCard,
+  computeDueCards,
+  computeSessionCompletion,
+  LEARNED_PROGRESS_THRESHOLD,
+} from '../utils/srs';
 
 export type Card = {
   id: string;
@@ -67,30 +73,8 @@ interface LingoState {
   completeStudySession: (deckId?: string) => { unlockedBadges: string[] };
 }
 
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-const LEARNED_PROGRESS_THRESHOLD = 3;
-
 export const getDueCards = (decks: Deck[], limit = 20): ReviewCard[] => {
-  const now = Date.now();
-  const dueCards: ReviewCard[] = [];
-
-  for (const deck of decks) {
-    for (const card of deck.cards) {
-      if (card.progress === 0) continue;
-
-      const lastReview = card.lastReviewedAt || 0;
-      let intervalDays = 14;
-      if (card.progress === 1) intervalDays = 1;
-      else if (card.progress === 2) intervalDays = 3;
-      else if (card.progress === 3) intervalDays = 7;
-
-      if (now - lastReview >= intervalDays * ONE_DAY_MS) {
-        dueCards.push({ ...card, deckId: deck.id, language: deck.language });
-      }
-    }
-  }
-
-  return shuffleArray(dueCards).slice(0, limit);
+  return computeDueCards(decks, Date.now(), limit);
 };
 
 export const useLingoStore = create<LingoState>()(
@@ -216,27 +200,11 @@ export const useLingoStore = create<LingoState>()(
 
             const cards = d.cards.map((c) => {
               if (c.id !== cardId) return c;
-
-              if (isCorrect) {
-                const nextProgress = c.progress + 1;
-                const justLearned =
-                  !c.learnedOnce && nextProgress >= LEARNED_PROGRESS_THRESHOLD;
-                if (justLearned) {
-                  newStats.totalWordsLearned++;
-                }
-                return {
-                  ...c,
-                  progress: nextProgress,
-                  learnedOnce: c.learnedOnce || justLearned,
-                  lastReviewedAt: Date.now(),
-                };
+              const { card, justLearned } = applyAnswerToCard(c, isCorrect);
+              if (justLearned) {
+                newStats.totalWordsLearned++;
               }
-
-              return {
-                ...c,
-                progress: Math.max(0, c.progress - 1),
-                lastReviewedAt: Date.now(),
-              };
+              return card;
             });
 
             return { ...d, cards };
@@ -248,40 +216,29 @@ export const useLingoStore = create<LingoState>()(
       completeStudySession: (deckId) => {
         const state = get();
         const stats = state.statistics;
-        const todayStr = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-        let newStreak = stats.streak || 0;
-        if (stats.lastStudiedDate !== todayStr) {
-          const yesterday = new Date();
-          yesterday.setDate(yesterday.getDate() - 1);
-          const yesterdayStr = yesterday.toISOString().split('T')[0];
-
-          newStreak = stats.lastStudiedDate === yesterdayStr ? newStreak + 1 : 1;
-        }
-
-        const nextGamesPlayed = stats.gamesPlayed + 1;
-        const existingBadges = stats.badges || [];
-        const unlockedBadges: string[] = [];
-
-        if (nextGamesPlayed >= 5 && !existingBadges.includes('5_games')) {
-          unlockedBadges.push('5_games');
-        }
-        if (stats.totalWordsLearned >= 10 && !existingBadges.includes('10_words')) {
-          unlockedBadges.push('10_words');
-        }
-        if (newStreak >= 3 && !existingBadges.includes('3_streak')) {
-          unlockedBadges.push('3_streak');
-        }
-
-        const nextBadges = [...existingBadges, ...unlockedBadges];
+        const completion = computeSessionCompletion({
+          gamesPlayed: stats.gamesPlayed,
+          totalWordsLearned: stats.totalWordsLearned,
+          streak: stats.streak,
+          lastStudiedDate: stats.lastStudiedDate,
+          badges: stats.badges,
+          todayStr,
+          yesterdayStr,
+        });
 
         set((curr) => ({
           statistics: {
             ...curr.statistics,
-            gamesPlayed: nextGamesPlayed,
-            streak: newStreak,
-            lastStudiedDate: todayStr,
-            badges: nextBadges,
+            gamesPlayed: completion.gamesPlayed,
+            streak: completion.streak,
+            lastStudiedDate: completion.lastStudiedDate,
+            badges: completion.badges,
           },
           decks:
             deckId && deckId !== 'review'
@@ -291,7 +248,7 @@ export const useLingoStore = create<LingoState>()(
               : curr.decks,
         }));
 
-        return { unlockedBadges };
+        return { unlockedBadges: completion.unlockedBadges };
       },
     }),
     {
