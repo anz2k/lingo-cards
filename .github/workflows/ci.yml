@@ -7,7 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  quality:
+  mobile:
+    name: Mobile App (Expo)
     runs-on: ubuntu-latest
 
     steps:
@@ -31,3 +32,30 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+
+  portal:
+    name: Web Portal (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portal
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
+
+      - name: Install portal dependencies
+        run: npm ci
+
+      - name: Portal TypeScript type check
+        run: npm run typecheck
+
+      - name: Portal production build
+        run: npm run build
