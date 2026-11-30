@@ -129,38 +129,69 @@ export async function POST(request: Request) {
 
     parts.push({ text: systemInstructions });
 
-    const ai = new GoogleGenAI({ apiKey });
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 15_000 } });
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: [{ role: 'user', parts }],
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: {
-              type: Type.STRING,
-              description: 'Lühike ja selge paki pealkiri emakeeles (max 60 märki)',
-            },
-            cards: {
-              type: Type.ARRAY,
-              items: {
+    const generateWithRetry = async (modelName: string, attempts = 1) => {
+      let lastError: unknown;
+      for (let i = 0; i < attempts; i++) {
+        try {
+          return await ai.models.generateContent({
+            model: modelName,
+            contents: [{ role: 'user', parts }],
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema: {
                 type: Type.OBJECT,
                 properties: {
-                  wordNative: { type: Type.STRING },
-                  wordTranslation: { type: Type.STRING },
-                  emoji: { type: Type.STRING },
+                  title: {
+                    type: Type.STRING,
+                    description: 'Lühike ja selge paki pealkiri emakeeles (max 60 märki)',
+                  },
+                  cards: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        wordNative: { type: Type.STRING },
+                        wordTranslation: { type: Type.STRING },
+                        emoji: { type: Type.STRING },
+                      },
+                      required: ['wordNative', 'wordTranslation'],
+                    },
+                  },
                 },
-                required: ['wordNative', 'wordTranslation'],
+                required: ['title', 'cards'],
               },
             },
-          },
-          required: ['title', 'cards'],
-        },
-      },
-    });
+          });
+        } catch (err) {
+          lastError = err;
+          const status = (err as { status?: number })?.status;
+          if (status !== 503 && status !== 429) {
+            throw err;
+          }
+          if (i < attempts - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+          }
+        }
+      }
+      throw lastError;
+    };
+
+    let response;
+    try {
+      response = await generateWithRetry(primaryModel, 1);
+    } catch (primaryErr) {
+      const status = (primaryErr as { status?: number })?.status;
+      const shouldFallback = status === undefined || status === 503 || status === 429 || status === 404;
+      if (shouldFallback && fallbackModel && fallbackModel !== primaryModel) {
+        response = await generateWithRetry(fallbackModel, 1);
+      } else {
+        throw primaryErr;
+      }
+    }
 
     const rawText = response.text;
     if (!rawText) {
@@ -201,6 +232,19 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error('AI deck generation error:', err);
+    const status = (err as { status?: number })?.status;
+    if (status === 503) {
+      return NextResponse.json(
+        { error: 'Gemini AI on hetkel ajutiselt ülekoormatud (503). Proovi mõne sekundi pärast uuesti.' },
+        { status: 503 }
+      );
+    }
+    if (status === 429) {
+      return NextResponse.json(
+        { error: 'Gemini API tasuta kvoot on hetkel täis (429). Proovi minuti pärast uuesti.' },
+        { status: 429 }
+      );
+    }
     return NextResponse.json(
       { error: 'Paki genereerimine ebaõnnestus. Kontrolli GEMINI_API_KEY seadistust.' },
       { status: 500 }
