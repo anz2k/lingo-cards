@@ -2,7 +2,6 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Speech from 'expo-speech';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -11,6 +10,7 @@ import { X } from 'lucide-react-native';
 import { useLingoStore, getDueCards } from '../../../store/useLingoStore';
 import { resolveLanguageLocale } from '../../../constants/languages';
 import { shuffleArray } from '../../../utils/id';
+import { speakWord } from '../../../utils/speech';
 import { LearnSettingsView } from '../../../features/learn/LearnSettingsView';
 import {
   FeedbackFooter,
@@ -63,6 +63,7 @@ export default function LearnDeck() {
 
   // Game state
   const [cardQueue, setCardQueue] = useState<StudyCard[]>([]);
+  const [sessionPool, setSessionPool] = useState<StudyCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionStats, setSessionStats] = useState({ correct: 0, wrong: 0 });
   const sessionStatsRef = useRef({ correct: 0, wrong: 0 });
@@ -180,16 +181,16 @@ export default function LearnDeck() {
   );
 
   const multipleChoiceOptions = useMemo(() => {
-    if (!deck || !isPlaying || mode !== 'multiple_choice' || !currentCard) return [];
+    if (!isPlaying || mode !== 'multiple_choice' || !currentCard) return [];
 
     const getAnswer = (c: StudyCard) =>
       direction === 'native_to_target' ? c.wordTranslation : c.wordNative;
 
-    const otherCards = deck.cards.filter((c) => c.id !== currentCard.id);
+    const otherCards = sessionPool.filter((c) => c.id !== currentCard.id);
     const wrongAnswers = shuffleArray(otherCards).slice(0, 2);
 
     return shuffleArray([currentCard, ...wrongAnswers].map(getAnswer));
-  }, [currentCard, deck, direction, isPlaying, mode]);
+  }, [currentCard, direction, isPlaying, mode, sessionPool]);
 
   useEffect(() => {
     if (!selectedLeft || !selectedRight) return;
@@ -302,6 +303,7 @@ export default function LearnDeck() {
 
     const shuffled = shuffleArray(deck.cards);
     sessionStatsRef.current = { correct: 0, wrong: 0 };
+    setSessionPool(deck.cards);
     setCardQueue(shuffled);
     setCurrentIndex(0);
     setSessionStats({ correct: 0, wrong: 0 });
@@ -368,7 +370,7 @@ export default function LearnDeck() {
     direction === 'native_to_target' ? targetDeckLanguage : profile?.nativeLanguage || 'eesti';
 
   const handleSpeak = (text: string, langName?: string) => {
-    Speech.speak(text, { language: resolveLanguageLocale(langName), rate: 0.8 });
+    void speakWord(text, langName);
   };
 
   const handleToggleRecording = async () => {
