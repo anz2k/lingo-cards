@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Sparkles, Mail, Lock } from 'lucide-react';
+import { Sparkles, Mail, Lock, Smartphone } from 'lucide-react';
 
 export function AuthForm() {
   const [mode, setMode] = useState<'login' | 'signup' | 'magic'>('login');
@@ -168,6 +169,16 @@ export function AuthForm() {
                   : 'Logi sisse'}
           </button>
         </form>
+
+        <div className="mt-6 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
+          <Link
+            href="/download"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+          >
+            <Smartphone className="h-4 w-4" />
+            Laadi LingoCards mobiiliäpp alla (Android)
+          </Link>
+        </div>
       </div>
     </div>
   );

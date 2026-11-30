@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, QrCode, Pencil, Trash2, LogOut, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, QrCode, Pencil, Trash2, LogOut, Sparkles, Smartphone } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { PortalDeck } from '@/lib/types';
 import { DeckEditor } from './DeckEditor';
@@ -65,14 +66,23 @@ export function PortalDashboard({ userId, userEmail }: PortalDashboardProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <LogOut className="h-4 w-4" />
-            Logi välja
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/download"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950"
+            >
+              <Smartphone className="h-4 w-4" />
+              Laadi äpp
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <LogOut className="h-4 w-4" />
+              Logi välja
+            </button>
+          </div>
         </div>
       </header>
 
